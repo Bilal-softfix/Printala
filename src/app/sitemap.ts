@@ -6,9 +6,21 @@ import { BASE_URL } from "@/lib/seo";
 import { getProducts } from "@/lib/server-api";
 
 export const revalidate = 3600;
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const products = (await getProducts({ limit: "1000" })) || PRODUCTS;
+  const products = await getProducts({ limit: "1000" });
+
+  if (!Array.isArray(products)) {
+    throw new Error("Unable to generate sitemap: product API unavailable");
+  }
 
   const staticPages: MetadataRoute.Sitemap = [
     { url: BASE_URL, changeFrequency: "daily", priority: 1 },
@@ -43,7 +55,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: p.createdAt ? new Date(p.createdAt) : undefined,
     changeFrequency: "weekly",
     priority: 0.8,
-    images: [p.image],
+    images: p.image ? [escapeXml(p.image)] : undefined,
   }));
 
   return [...staticPages, ...categoryPages, ...blogPages, ...productPages];
