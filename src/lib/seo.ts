@@ -2,8 +2,8 @@ import { SITE } from "./site";
 import { CATEGORIES } from "./categories";
 import { Product } from "@/types";
 
-const abs = (url: string, baseUrl: string) =>
-  url.startsWith("http") ? url : `${baseUrl}${url}`;
+const abs = (url: string, baseUrl: string = BASE_URL) =>
+  new URL(url, `${new URL(baseUrl).origin}/`).href;
 
 export function generateProductJsonLd(product: Product, baseUrl: string) {
   const prices = product.sizes.map((s) => product.price + s.priceModifier);
@@ -41,10 +41,14 @@ export function generateWebsiteJsonLd(baseUrl: string) {
     "@type": "WebSite",
     name: "Printala",
     url: baseUrl,
-    description: "Premium art posters for design lovers. Museum-quality prints on archival paper.",
+    description:
+      "Premium art posters for design lovers. Museum-quality prints on archival paper.",
     potentialAction: {
       "@type": "SearchAction",
-      target: { "@type": "EntryPoint", urlTemplate: `${baseUrl}/shop?search={search_term_string}` },
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: `${baseUrl}/shop?search={search_term_string}`,
+      },
       "query-input": "required name=search_term_string",
     },
   };
@@ -70,7 +74,7 @@ export function generateOrganizationJsonLd(baseUrl: string) {
 
 export function generateBreadcrumbJsonLd(
   items: { name: string; url: string }[],
-  baseUrl: string
+  baseUrl: string,
 ) {
   return {
     "@context": "https://schema.org",
@@ -84,7 +88,9 @@ export function generateBreadcrumbJsonLd(
   };
 }
 
-export const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://printala.in";
+export const BASE_URL = new URL(
+  process.env.NEXT_PUBLIC_SITE_URL || "https://www.printala.in",
+).origin;
 export function productBreadcrumbs(product: Product) {
   return [
     { name: "Home", url: "/" },
@@ -94,8 +100,10 @@ export function productBreadcrumbs(product: Product) {
       return cat
         ? { name: cat.name, url: `/shop/${cat.slug}` }
         : {
-            name: product.category.charAt(0).toUpperCase() + product.category.slice(1),
-            url: `/shop?category=${product.category}`,
+            name:
+              product.category.charAt(0).toUpperCase() +
+              product.category.slice(1),
+            url: `/shop/${product.category}`,
           };
     })(),
     { name: product.name, url: `/product/${product._id}` },
